@@ -1,21 +1,25 @@
-<img src="doc/logo.png" alt="rsenv logo" width="240">
+# rsenv
 
-[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
+Developer Environments Evolved
 
-# rsenv: my private workspace for every project
+## Table of contents
 
-[Crate of the week 512](https://this-week-in-rust.org/blog/2023/09/13/this-week-in-rust-512)
+- [Overview](#overview)
+- [Installation](#installation)
+- [Usage](#usage)
+- [License](#license)
 
-Some things belong to a project but must never be committed with it: env vars, secrets, your
-patched `docker-compose.yml`, personal notes. `rsenv` keeps them in a **vault** outside the repo,
-versioned and encrypted, and connects it to the project with a single symlink.
+## Overview
+
+rsenv is a private workspace for every project. Some things belong to a project but must never be committed with it: env vars, secrets, your patched `docker-compose.yml`, personal notes. `rsenv` keeps them in a **vault** outside the repo, versioned and encrypted, and connects it to the project with a single symlink.
+
+rsenv was Crate of the week in [This Week in Rust 512](https://this-week-in-rust.org/blog/2023/09/13/this-week-in-rust-512).
 
 ![Project and vault: .envrc is a symlink to the vault's dot.envrc](doc/diagrams/vault-link.svg)
 
-`rsenv vault init` creates the vault and turns `.envrc` into a symlink to it. That symlink is
-the only trace in your repo; [direnv](https://direnv.net) loads it and exports `RSENV_VAULT`.
+`rsenv vault init` creates the vault and turns `.envrc` into a symlink to it. That symlink is the only trace in your repo; [direnv](https://direnv.net) loads it and exports `RSENV_VAULT`.
 
-## What you get
+### What you get
 
 | Need | rsenv | Command |
 |---|---|---|
@@ -24,6 +28,26 @@ the only trace in your repo; [direnv](https://direnv.net) loads it and exports `
 | Local versions of committed files | **Swap**: put your variant in, the original back out | `rsenv swap in config.yml` |
 | Safe backup and sharing | **SOPS encryption** plus a git repo for all vaults | `rsenv vault commit` |
 | `git worktree` for parallel work | **Worktrees** borrow main's vault files | `rsenv worktree attach DIR` |
+
+## Installation
+
+```bash
+brew install sysid/rsenv/rsenv                  # or: cargo install rsenv
+```
+
+## Usage
+
+Quick start:
+
+```bash
+cd myproject
+rsenv vault init                                # vault + .envrc symlink
+direnv allow                                    # now $RSENV_VAULT is set
+rsenv env envrc $RSENV_VAULT/envs/local.env     # write the local env into .envrc
+direnv allow                                    # load it
+rsenv guard add .env                            # move a secret into the vault
+rsenv info                                      # what rsenv manages here
+```
 
 ### Env hierarchy
 
@@ -45,14 +69,11 @@ Git sees a symlink, never the secret.
 
 ![Swap in and swap out](doc/diagrams/swap-states.svg)
 
-`swap in` puts your vault variant in place and parks the original; `swap out` saves your edits
-back to the vault and restores the original, so `git status` stays clean. `swap diff` shows what
-you changed meanwhile.
+`swap in` puts your vault variant in place and parks the original; `swap out` saves your edits back to the vault and restores the original, so `git status` stays clean. `swap diff` shows what you changed meanwhile.
 
 ### Encrypt and back up
 
-Vault files are SOPS-encrypted (GPG or Age); the plaintext's hash in the file name tells rsenv
-which ciphertexts are stale, without needing your key:
+Vault files are SOPS-encrypted (GPG or Age); the plaintext's hash in the file name tells rsenv which ciphertexts are stale, without needing your key:
 
 ![Content-addressed encryption: the plaintext hash is part of the .enc name](doc/diagrams/sops-hash.svg)
 
@@ -65,25 +86,9 @@ rsenv vault commit -a       # encrypt, then commit this project's vault
 
 ### Git worktrees
 
-A linked worktree uses main's vault instead of getting its own: `rsenv worktree attach` links
-its `.envrc` and borrowed files to main. Commands that would corrupt the vault refuse to run
-in a worktree.
+A linked worktree uses main's vault instead of getting its own: `rsenv worktree attach` links its `.envrc` and borrowed files to main. Commands that would corrupt the vault refuse to run in a worktree.
 
-## Quick start
-
-```bash
-brew install sysid/rsenv/rsenv                  # or: cargo install rsenv
-
-cd myproject
-rsenv vault init                                # vault + .envrc symlink
-direnv allow                                    # now $RSENV_VAULT is set
-rsenv env envrc $RSENV_VAULT/envs/local.env     # write the local env into .envrc
-direnv allow                                    # load it
-rsenv guard add .env                            # move a secret into the vault
-rsenv info                                      # what rsenv manages here
-```
-
-## Documentation
+### Documentation
 
 [Getting Started](https://github.com/sysid/rs-env/wiki/Getting-Started) ·
 [Concepts](https://github.com/sysid/rs-env/wiki/Core-Concepts) ·
@@ -94,4 +99,4 @@ rsenv info                                      # what rsenv manages here
 
 ## License
 
-BSD-3-Clause
+BSD-3-Clause. See [LICENSE](LICENSE).
